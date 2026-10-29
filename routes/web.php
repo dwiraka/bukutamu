@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminSurvei\LaporanController;
 use App\Http\Controllers\SuperAdmin\JadwalDinasController;
 use App\Http\Controllers\SuperAdmin\PertanyaanController;
 use App\Http\Controllers\SuperAdmin\SurveiController;
@@ -21,12 +22,22 @@ use App\Http\Controllers\Admin\AkunController as AdminAkunController;
 use App\Http\Controllers\Admin\SurveiController as AdminSurveiController;
 use App\Http\Controllers\SuperAdmin\LogAktivitasController;
 use App\Http\Controllers\SuperAdmin\PengaturanController;
+use App\Http\Controllers\AdminSurvei\PertanyaanController as AdminSurveiPertanyaanController;
+use App\Http\Controllers\AdminSurvei\DashboardController as AdminSurveiDashboardController;
+use App\Http\Controllers\AdminSurvei\LaporanController as AdminSurveiLaporanController;
+use App\Http\Controllers\AdminSurvei\ProfileController as AdminSurveiProfileController;
+
 use Illuminate\Validation\Rule;
 use App\Http\Controllers\SuperAdmin\JenisPermohonanController;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+// DOKUMEN LAMPIRAN TAMU (signed URL: tanpa login, kedaluwarsa otomatis, tidak bisa dimodifikasi)
+Route::get('/dokumen-tamu/{id}', [PegawaiTamuController::class, 'dokumen'])
+    ->middleware('signed')
+    ->name('dokumen.tamu');
 
 Route::middleware(['auth', 'role:super_admin'])->group(function () {
     Route::get('/super/dashboard', [SuperAdminDashboardController::class, 'index'])->name('super.dashboard');
@@ -68,6 +79,7 @@ Route::middleware(['auth', 'role:super_admin'])->group(function () {
     // TAMU
     Route::get('/super/tamu', [SuperAdminTamuController::class, 'index'])->name('super.tamu.index');
     Route::get('/super/tamu/arsip', [SuperAdminTamuController::class, 'arsip'])->name('super.tamu.arsip');
+    Route::patch('/super/tamu/{tamu}/cek', [SuperAdminTamuController::class, 'cek'])->name('super.tamu.cek');
     Route::patch('/super/tamu/{tamu}/approval', [SuperAdminTamuController::class, 'approval'])->name('super.tamu.approval');
     Route::put('/super/tamu/{tamu}', [SuperAdminTamuController::class, 'update'])->name('super.tamu.update');
     Route::delete('/super/tamu/{tamu}', [SuperAdminTamuController::class, 'destroy'])->name('super.tamu.destroy');
@@ -101,9 +113,9 @@ Route::middleware(['auth', 'role:super_admin'])->group(function () {
     Route::get('/super/laporan/survei/arsip', [SuperAdminLaporanController::class, 'arsip'])->name('laporan.survei.arsip');
 
     // EXPORT PDF AND EXCEL
-    Route::get('laporan/survei/export', [SuperAdminLaporanController::class, 'exportSurveiTamuExcel'])
+    Route::get('/super/laporan/survei/export', [SuperAdminLaporanController::class, 'exportSurveiTamuExcel'])
         ->name('laporan.survei.export');
-    Route::get('laporan/survei/export-pdf', [SuperAdminLaporanController::class, 'exportSurveiTamuPdf'])
+    Route::get('/super/laporan/survei/export-pdf', [SuperAdminLaporanController::class, 'exportSurveiTamuPdf'])
         ->name('laporan.survei.export.pdf');
 
     // JADWAL DINAS
@@ -148,6 +160,7 @@ Route::middleware(['auth', 'role:admin_fo'])->group(function () {
     // TAMU (Admin)
     Route::get('/admin/tamu', [AdminTamuController::class, 'index'])->name('admin.tamu.index');
     Route::get('/admin/tamu/arsip', [AdminTamuController::class, 'arsip'])->name('admin.tamu.arsip');
+    Route::patch('/admin/tamu/{tamu}/cek', [AdminTamuController::class, 'cek'])->name('admin.tamu.cek');
     Route::patch('/admin/tamu/{tamu}/approval', [AdminTamuController::class, 'approval'])->name('admin.tamu.approval');
     Route::put('/admin/tamu/{tamu}', [AdminTamuController::class, 'update'])->name('admin.tamu.update');
     Route::delete('/admin/tamu/{tamu}', [AdminTamuController::class, 'destroy'])->name('admin.tamu.destroy');
@@ -168,6 +181,35 @@ Route::middleware(['auth', 'role:admin_fo'])->group(function () {
     Route::put('/admin/survei/pulihkan', [AdminSurveiController::class, 'pulihkan'])->name('admin.survei.pulihkan');
 });
 
+Route::middleware(['auth', 'role:admin_survei'])->group(function () {
+    Route::get('/admin-survei/dashboard', [AdminSurveiDashboardController::class, 'index'])->name('admin-survei.dashboard');
+    // ROUTE PROFILE ADMIN SURVEI
+    Route::get('/admin-survei/profile', [AdminSurveiProfileController::class, 'index'])->name('admin-survei.profile');
+    Route::put('/admin-survei/profile', [AdminSurveiProfileController::class, 'update'])->name('admin-survei.profile.update');
+    Route::put('/admin-survei/profile/password', [AdminSurveiProfileController::class, 'updatePassword'])->name('admin-survei.update.password');
+
+    // SURVEI PERTANYAAN
+    Route::get('/admin-survei/pertanyaan', [AdminSurveiPertanyaanController::class, 'index'])->name('admin-survei.pertanyaan.index');
+    Route::post('/admin-survei/pertanyaan/tambah', [AdminSurveiPertanyaanController::class, 'store'])->name('admin-survei.pertanyaan.store');
+    Route::delete('/admin-survei/pertanyaan/hapus', [AdminSurveiPertanyaanController::class, 'destroy'])->name('admin-survei.pertanyaan.delete');
+    Route::get('/admin-survei/pertanyaan/arsip', [AdminSurveiPertanyaanController::class, 'arsip'])->name('admin-survei.pertanyaan.arsip');
+    Route::put('/admin-survei/pertanyaan/pulihkan', [AdminSurveiPertanyaanController::class, 'pulihkan'])->name('admin-survei.pertanyaan.pulihkan');
+    Route::put('/admin-survei/pertanyaan/{id}', [AdminSurveiPertanyaanController::class, 'update'])->name('admin-survei.pertanyaan.edit');
+
+    // LAPORAN SURVEI
+    Route::get('/admin-survei/laporan/', [AdminSurveiLaporanController::class, 'index'])->name('admin-survei.laporan.index');
+    Route::delete('/admin-survei/laporan/delete', [AdminSurveiLaporanController::class, 'destroy'])->name('admin-survei.laporan.delete');
+    Route::get('/admin-survei/laporan/arsip', [AdminSurveiLaporanController::class, 'arsip'])->name('admin-survei.laporan.arsip');
+    Route::put('/admin-survei/laporan/pulihkan', [AdminSurveiLaporanController::class, 'pulihkan'])->name('admin-survei.laporan.pulhikan');
+
+    // EXPORT PDF AND EXCEL
+    Route::get('laporan/survei/export', [AdminSurveiLaporanController::class, 'exportSurveiTamuExcel'])
+        ->name('admin-survei.laporan.excel');
+    Route::get('laporan/survei/export-pdf', [AdminSurveiLaporanController::class, 'exportSurveiTamuPdf'])
+        ->name('admin-survei.laporan.pdf');
+
+
+});
 
 // BUKU TAMU (Publik, tanpa login)
 Route::get('/buku-tamu', [TamuController::class, 'FormPage'])->name('tamu.form');
@@ -175,6 +217,8 @@ Route::post('/buku-tamu', [TamuController::class, 'store'])->name('tamu.store');
 Route::get('/buku-tamu/terima-kasih/{tamu}', [TamuController::class, 'Thanks'])->name('thanks.page');
 
 // SURVEI TAMU
+Route::get('/survei/pilih-tamu', [TamuController::class, 'pilihTamu'])->name('survei.pilih');
+Route::post('/survei/pilih-tamu', [TamuController::class, 'simpanPilihTamu'])->name('survei.pilih.store');
 Route::get('/survei', [TamuController::class, 'create'])->name('survei.create');
 Route::post('/survei/tamu', [TamuController::class, 'storeSurvei'])->name('survei.store');
 Route::get('/survei/terima-kasih', [TamuController::class, 'thankSurvei'])->name('survei.thanks');
